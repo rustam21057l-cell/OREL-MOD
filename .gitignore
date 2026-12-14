@@ -1,0 +1,14 @@
+# Local upstream checkout (large repository with submodules)
+/upstream/
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+
+# Local Firebase and signing configuration
+google-services.json
+**/google-services.json
+*.keystore
+*.jks
