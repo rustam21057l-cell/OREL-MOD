@@ -1,0 +1,11 @@
+{
+  "app_name": "ОРЁЛ MOD",
+  "application_id": "org.orel.mod",
+  "version_name": "0.1.0-dev",
+  "version_code": 1,
+  "upstream": "https://github.com/TelegramMessenger/Telegram-Android",
+  "status": "scaffold",
+  "telegram_api_id_configured": false,
+  "firebase_configured": false,
+  "release_signing_configured": false
+}
