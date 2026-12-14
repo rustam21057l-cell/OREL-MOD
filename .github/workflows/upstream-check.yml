@@ -1,0 +1,42 @@
+name: Upstream source check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/fetch-upstream.sh"
+      - "docs/UPSTREAM.md"
+      - ".github/workflows/upstream-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out OREL MOD
+        uses: actions/checkout@v4
+
+      - name: Validate bootstrap script
+        run: bash -n scripts/fetch-upstream.sh
+
+      - name: Fetch official Telegram Android source
+        run: bash scripts/fetch-upstream.sh /tmp/telegram-android
+
+      - name: Verify Android project structure
+        run: |
+          test -f /tmp/telegram-android/gradlew
+          test -f /tmp/telegram-android/settings.gradle
+          test -f /tmp/telegram-android/TMessagesProj_App/build.gradle
+          git -C /tmp/telegram-android rev-parse HEAD | tee upstream-commit.txt
+          echo "Verified upstream source commit:"
+          cat upstream-commit.txt
+
+      - name: Upload upstream revision record
+        uses: actions/upload-artifact@v4
+        with:
+          name: orel-mod-upstream-revision
+          path: upstream-commit.txt
+          if-no-files-found: error
