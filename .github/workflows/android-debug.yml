@@ -1,0 +1,65 @@
+name: OREL MOD Android debug build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/prepare-android-build.py"
+      - ".github/workflows/android-debug.yml"
+      - "docs/ANDROID-BUILD.md"
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out OREL MOD
+        uses: actions/checkout@v4
+
+      - name: Require Telegram API credentials
+        env:
+          OREL_API_ID: ${{ secrets.OREL_API_ID }}
+          OREL_API_HASH: ${{ secrets.OREL_API_HASH }}
+        run: |
+          test -n "$OREL_API_ID" || { echo "::error::Add OREL_API_ID in repository Actions secrets."; exit 1; }
+          test -n "$OREL_API_HASH" || { echo "::error::Add OREL_API_HASH in repository Actions secrets."; exit 1; }
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          yes | sdkmanager --licenses
+
+      - name: Fetch official Telegram Android source
+        run: bash scripts/fetch-upstream.sh upstream
+
+      - name: Apply OREL MOD app identity
+        env:
+          ANDROID_SOURCE_DIR: upstream
+          OREL_API_ID: ${{ secrets.OREL_API_ID }}
+          OREL_API_HASH: ${{ secrets.OREL_API_HASH }}
+        run: python3 scripts/prepare-android-build.py
+
+      - name: Build debug APK
+        working-directory: upstream
+        run: ./gradlew --no-daemon --stacktrace assembleAfatDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: orel-mod-debug-apk
+          path: upstream/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
