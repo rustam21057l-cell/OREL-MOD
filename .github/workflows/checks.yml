@@ -1,0 +1,44 @@
+name: Repository checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate project metadata
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          config = json.loads(Path("config/project.json").read_text(encoding="utf-8"))
+          required = {
+              "app_name": "ОРЁЛ MOD",
+              "application_id": "org.orel.mod",
+              "version_name": "0.1.0-dev",
+              "version_code": 1,
+          }
+          for key, expected in required.items():
+              actual = config.get(key)
+              if actual != expected:
+                  raise SystemExit(f"{key}: expected {expected!r}, got {actual!r}")
+
+          for key in ("telegram_api_id_configured", "firebase_configured", "release_signing_configured"):
+              if config.get(key) is not False:
+                  raise SystemExit(f"{key} must remain false until credentials are configured")
+
+          for path in ("README.md", "docs/ROADMAP.md"):
+              if not Path(path).is_file():
+                  raise SystemExit(f"Missing required file: {path}")
+
+          print("OREL MOD repository metadata: OK")
+          PY
